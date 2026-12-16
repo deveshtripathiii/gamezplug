@@ -50,10 +50,10 @@ function game(ctx) {
     else if (r > chiliCut) t = "chili";
 
     s.drops.push({
-      x: -3.0 + rand() * 6.0,
-      y: 7.5,
+      x: -2.8 + rand() * 5.6,
+      y: 5.5,
       t: t,
-      v: 0.065 + s.level * 0.012 + rand() * 0.025,
+      v: 0.055 + s.level * 0.01 + rand() * 0.02,
     });
   }
 
@@ -156,35 +156,35 @@ function game(ctx) {
   }
 
   function draw(s) {
-    var cam = d3.camera({ x: 0, y: 2.8, z: -7.5, pitch: -0.08, fov: 55, far: 30, width: W, height: H });
+    var cam = d3.camera({ x: 0, y: 3.2, z: -8.5, pitch: -0.18, fov: 60, far: 35, width: W, height: H });
     var scene = [
       d3.plane(0, 0, 0, 14, 14, C.floor),
-      d3.plane(0, 0.01, 0, 7, 0.25, C.stripe),
+      d3.plane(0, 0.02, 0, 7.5, 0.35, C.stripe),
     ];
 
     var tw = s.big > 0 ? 1.55 : 0.95;
     if (s.shield > 0) {
       scene.push(d3.box(s.x, 0.35, 0, tw * 2 + 0.25, 0.35, 1.1, "#4dabf7"));
     }
-    scene.push(d3.box(s.x, 0.35, 0, tw * 2, 0.22, 0.9, s.streak >= 15 ? C.fever : C.tray));
+    scene.push(d3.box(s.x, 0.35, 0, tw * 2, 0.28, 1.0, s.streak >= 15 ? C.fever : C.tray));
 
     for (var i = 0; i < s.drops.length; i++) {
       var d = s.drops[i];
       if (d.t === "cup") {
-        scene.push(d3.box(d.x, d.y, 0, 0.45, 0.55, 0.45, "#c97b36"));
-        scene.push(d3.box(d.x, d.y + 0.3, 0, 0.4, 0.1, 0.4, "#f3d9b1"));
+        scene.push(d3.box(d.x, d.y, 0, 0.55, 0.65, 0.55, "#c97b36"));
+        scene.push(d3.box(d.x, d.y + 0.36, 0, 0.48, 0.12, 0.48, "#f3d9b1"));
       } else if (d.t === "bis") {
-        scene.push(d3.box(d.x, d.y, 0, 0.55, 0.18, 0.45, "#e8a838"));
+        scene.push(d3.box(d.x, d.y, 0, 0.65, 0.22, 0.55, "#e8a838"));
       } else if (d.t === "samosa") {
-        scene.push(d3.box(d.x, d.y, 0, 0.5, 0.45, 0.5, "#d48c28"));
+        scene.push(d3.box(d.x, d.y, 0, 0.6, 0.55, 0.6, "#d48c28"));
       } else if (d.t === "kettle") {
-        scene.push(d3.sphere(d.x, d.y, 0, 0.35, "#ffd43b", { detail: 1 }));
+        scene.push(d3.sphere(d.x, d.y, 0, 0.42, "#ffd43b", { detail: 1 }));
       } else if (d.t === "chili") {
-        scene.push(d3.box(d.x, d.y, 0, 0.28, 0.58, 0.28, "#e03131"));
-        scene.push(d3.box(d.x, d.y + 0.34, 0, 0.14, 0.16, 0.14, "#2b8a3e"));
+        scene.push(d3.box(d.x, d.y, 0, 0.34, 0.68, 0.34, "#e03131"));
+        scene.push(d3.box(d.x, d.y + 0.4, 0, 0.16, 0.18, 0.16, "#2b8a3e"));
       } else {
         var col = d.t === "shield" ? "#4dabf7" : d.t === "big" ? "#74c0fc" : d.t === "magnet" ? "#b197fc" : "#63e6be";
-        scene.push(d3.sphere(d.x, d.y, 0, 0.32, col, { detail: 1 }));
+        scene.push(d3.sphere(d.x, d.y, 0, 0.38, col, { detail: 1 }));
       }
     }
 
