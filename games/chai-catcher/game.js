@@ -52,15 +52,19 @@ function game(ctx) {
     });
   }
 
-  function loseLife(s) {
+  function loseLife(s, x, y) {
     if (s.shield > 0) {
       s.status = "Shield blocked!";
+      kit.sfx(s, "blip", { pitch: 0.8 });
+      if (x !== undefined) kit.fx.burst(s, x, y, { colour: "#4dabf7", count: 8, speed: 60 });
       return;
     }
     s.lives--;
     s.combo = 1;
     s.streak = 0;
     s.status = "Ouch! -1 life";
+    kit.sfx(s, "hit");
+    if (x !== undefined) kit.fx.burst(s, x, y, { colour: "#e03131", count: 12, speed: 90 });
   }
 
   function step(s, input, rand) {
@@ -91,11 +95,13 @@ function game(ctx) {
 
       if (kit.circleBox(d.x, d.y, 7, tray)) {
         if (d.t === "chili") {
-          loseLife(s);
+          loseLife(s, d.x, d.y);
         } else if (d.t === "shield" || d.t === "big" || d.t === "magnet" || d.t === "slow") {
           s[d.t] = 240;
           s.score += 5;
           s.status = "Power-up: " + d.t + "!";
+          kit.sfx(s, "power");
+          kit.fx.burst(s, d.x, d.y, { colour: "#4dabf7", count: 12, speed: 80 });
         } else {
           var base = d.t === "kettle" ? 5 : d.t === "samosa" ? 4 : d.t === "bis" ? 3 : 1;
           var pts = base * s.combo * (fever ? 2 : 1);
@@ -106,10 +112,16 @@ function game(ctx) {
           if (d.t === "kettle" && s.lives < MAX_LIVES) {
             s.lives++;
             s.status = "Golden Kettle! +1 life";
-          } else if (fever) {
-            s.status = "CHAI FEVER 2x! +" + pts;
+            kit.sfx(s, "win");
+            kit.fx.burst(s, d.x, d.y, { colour: "#ffd43b", count: 16, speed: 100 });
           } else {
-            s.status = "x" + s.combo + " streak " + s.streak;
+            kit.sfx(s, "coin", { pitch: Math.min(1.8, 0.9 + s.combo * 0.15) });
+            kit.fx.burst(s, d.x, d.y, { colour: fever ? "#ffd43b" : "#f3d9b1", count: 8, speed: 70 });
+            if (fever) {
+              s.status = "CHAI FEVER 2x! +" + pts;
+            } else {
+              s.status = "x" + s.combo + " streak " + s.streak;
+            }
           }
         }
         return false;
@@ -117,7 +129,7 @@ function game(ctx) {
 
       if (d.y > H + 10) {
         if (d.t === "cup" || d.t === "bis" || d.t === "samosa") {
-          loseLife(s);
+          loseLife(s, d.x, H - 14);
         }
         return false;
       }
@@ -131,10 +143,12 @@ function game(ctx) {
       s.over = true;
       s.won = true;
       s.status = "Time up! Score: " + s.score;
+      kit.sfx(s, "win");
     }
     if (s.lives <= 0) {
       s.over = true;
       s.status = "Chai spilled! Score: " + s.score;
+      kit.sfx(s, "lose");
     }
     s.time = kit.secondsLeft(s, "clock");
     return s;
@@ -160,10 +174,9 @@ function game(ctx) {
         out.push(kit.shape.circle(d.x - 3, d.y - 1, 1.5, "#8c5319"));
         out.push(kit.shape.circle(d.x + 3, d.y + 1, 1.5, "#8c5319"));
       } else if (d.t === "samosa") {
-        // Samosa triangle built from stacked rects
-        out.push(kit.shape.rect(d.x - 2, d.y - 7, 4, 4, "#d48c28", 1));
-        out.push(kit.shape.rect(d.x - 5, d.y - 3, 10, 4, "#d48c28", 1));
-        out.push(kit.shape.rect(d.x - 8, d.y + 1, 16, 5, "#b87318", 2));
+        // Crisp triangle samosa using poly
+        out.push(["poly", "#d48c28", d.x, d.y - 8, d.x - 9, d.y + 6, d.x + 9, d.y + 6]);
+        out.push(["poly", "#b87318", d.x, d.y - 4, d.x - 5, d.y + 4, d.x + 5, d.y + 4]);
       } else if (d.t === "kettle") {
         // Golden kettle: handle, spout, body, lid
         out.push(kit.shape.rect(d.x - 9, d.y - 4, 5, 3, "#e6a800", 1));
@@ -187,7 +200,8 @@ function game(ctx) {
       out.push(kit.shape.rect(s.x - tw / 2 - 4, H - 32, tw + 8, 18, "#4dabf7", 6));
     }
     out.push(kit.shape.rect(s.x - tw / 2, H - 28, tw, 12, s.streak >= 15 ? "#ffd43b" : "a1", 4));
-    return out;
+    out.push(kit.shape.rect(s.x - tw / 2 + 4, H - 26, tw - 8, 3, "#ffffff", 1));
+    return out.concat(kit.fx.draw(s));
   }
 
   return {
