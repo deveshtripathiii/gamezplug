@@ -1,11 +1,16 @@
-// Chai Catcher: move the tray left and right to catch falling chai, biscuits, samosas,
-// and golden kettles while dodging spicy chillies.
+// Chai Catcher 3D: move the 3D wooden tray left and right to catch falling chai,
+// biscuits, samosas, and golden kettles while dodging spicy chillies.
 function game(ctx) {
   var kit = ctx.kit;
+  var d3 = kit.d3;
   var W = 240;
   var H = 320;
-  var light = ctx.mode === "light";
+  var dark = ctx.mode !== "light";
   var MAX_LIVES = 5;
+
+  var C = dark
+    ? { sky: "#1b1210", fog: "#2a1a14", floor: "#3a2418", stripe: "#4a2e1e", tray: "#c97b36", fever: "#ffd43b" }
+    : { sky: "#ffe8b8", fog: "#ffd89b", floor: "#d9b382", stripe: "#c99e67", tray: "#6b3a1a", fever: "#f59f00" };
 
   function start(rand) {
     var s = {
@@ -14,7 +19,7 @@ function game(ctx) {
       won: false,
       lives: MAX_LIVES,
       level: 1,
-      x: W / 2,
+      x: 0,
       drops: [],
       wait: 28,
       caught: 0,
@@ -45,18 +50,19 @@ function game(ctx) {
     else if (r > chiliCut) t = "chili";
 
     s.drops.push({
-      x: kit.int(rand, 14, W - 14),
-      y: -10,
+      x: -3.0 + rand() * 6.0,
+      y: 7.5,
       t: t,
-      v: (0.95 + s.level * 0.16 + rand() * 0.35),
+      v: 0.065 + s.level * 0.012 + rand() * 0.025,
     });
   }
 
-  function loseLife(s, x, y) {
+  function loseLife(s, sx) {
+    var px = W / 2 + sx * 26;
     if (s.shield > 0) {
       s.status = "Shield blocked!";
       kit.sfx(s, "blip", { pitch: 0.8 });
-      if (x !== undefined) kit.fx.burst(s, x, y, { colour: "#4dabf7", count: 8, speed: 60 });
+      kit.fx.burst(s, px, H - 55, { colour: "#4dabf7", count: 8, speed: 60 });
       return;
     }
     s.lives--;
@@ -64,14 +70,14 @@ function game(ctx) {
     s.streak = 0;
     s.status = "Ouch! -1 life";
     kit.sfx(s, "hit");
-    if (x !== undefined) kit.fx.burst(s, x, y, { colour: "#e03131", count: 12, speed: 90 });
+    kit.fx.burst(s, px, H - 55, { colour: "#e03131", count: 12, speed: 90 });
   }
 
   function step(s, input, rand) {
-    var tw = s.big > 0 ? 84 : 54;
-    if (input.left) s.x -= 5;
-    if (input.right) s.x += 5;
-    s.x = kit.clamp(s.x, tw / 2, W - tw / 2);
+    var tw = s.big > 0 ? 1.55 : 0.95;
+    if (input.left) s.x -= 0.18;
+    if (input.right) s.x += 0.18;
+    s.x = kit.clamp(s.x, -3.2 + tw / 2, 3.2 - tw / 2);
 
     if (s.shield > 0) s.shield--;
     if (s.big > 0) s.big--;
@@ -84,24 +90,23 @@ function game(ctx) {
       spawn(s, rand);
     }
 
-    var tray = { x: s.x - tw / 2, y: H - 28, w: tw, h: 12 };
     var speedMult = s.slow > 0 ? 0.5 : 1;
-
     s.drops = s.drops.filter(function (d) {
-      d.y += d.v * speedMult;
-      if (s.magnet > 0 && d.t !== "chili" && d.y > 40) {
+      d.y -= d.v * speedMult;
+      if (s.magnet > 0 && d.t !== "chili" && d.y < 5.5) {
         d.x += (s.x - d.x) * 0.08;
       }
 
-      if (kit.circleBox(d.x, d.y, 7, tray)) {
+      if (d.y <= 0.75 && d.y >= 0.1 && Math.abs(d.x - s.x) <= tw + 0.35) {
+        var px = W / 2 + d.x * 26;
         if (d.t === "chili") {
-          loseLife(s, d.x, d.y);
+          loseLife(s, d.x);
         } else if (d.t === "shield" || d.t === "big" || d.t === "magnet" || d.t === "slow") {
           s[d.t] = 240;
           s.score += 5;
           s.status = "Power-up: " + d.t + "!";
           kit.sfx(s, "power");
-          kit.fx.burst(s, d.x, d.y, { colour: "#4dabf7", count: 12, speed: 80 });
+          kit.fx.burst(s, px, H - 55, { colour: "#4dabf7", count: 12, speed: 80 });
         } else {
           var base = d.t === "kettle" ? 5 : d.t === "samosa" ? 4 : d.t === "bis" ? 3 : 1;
           var pts = base * s.combo * (fever ? 2 : 1);
@@ -113,23 +118,19 @@ function game(ctx) {
             s.lives++;
             s.status = "Golden Kettle! +1 life";
             kit.sfx(s, "win");
-            kit.fx.burst(s, d.x, d.y, { colour: "#ffd43b", count: 16, speed: 100 });
+            kit.fx.burst(s, px, H - 55, { colour: "#ffd43b", count: 16, speed: 100 });
           } else {
             kit.sfx(s, "coin", { pitch: Math.min(1.8, 0.9 + s.combo * 0.15) });
-            kit.fx.burst(s, d.x, d.y, { colour: fever ? "#ffd43b" : "#f3d9b1", count: 8, speed: 70 });
-            if (fever) {
-              s.status = "CHAI FEVER 2x! +" + pts;
-            } else {
-              s.status = "x" + s.combo + " streak " + s.streak;
-            }
+            kit.fx.burst(s, px, H - 55, { colour: fever ? "#ffd43b" : "#f3d9b1", count: 8, speed: 70 });
+            s.status = fever ? "CHAI FEVER 2x! +" + pts : "x" + s.combo + " streak " + s.streak;
           }
         }
         return false;
       }
 
-      if (d.y > H + 10) {
+      if (d.y < -0.4) {
         if (d.t === "cup" || d.t === "bis" || d.t === "samosa") {
-          loseLife(s, d.x, H - 14);
+          loseLife(s, d.x);
         }
         return false;
       }
@@ -155,52 +156,40 @@ function game(ctx) {
   }
 
   function draw(s) {
-    var out = [
-      kit.shape.rect(0, 0, W, H, "bg"),
-      kit.shape.rect(0, H - 14, W, 14, light ? "#e6d5b8" : "#2a1d17"),
+    var cam = d3.camera({ x: 0, y: 2.8, z: -7.5, pitch: -0.08, fov: 55, far: 30, width: W, height: H });
+    var scene = [
+      d3.plane(0, 0, 0, 14, 14, C.floor),
+      d3.plane(0, 0.01, 0, 7, 0.25, C.stripe),
     ];
 
-    s.drops.forEach(function (d) {
+    var tw = s.big > 0 ? 1.55 : 0.95;
+    if (s.shield > 0) {
+      scene.push(d3.box(s.x, 0.35, 0, tw * 2 + 0.25, 0.35, 1.1, "#4dabf7"));
+    }
+    scene.push(d3.box(s.x, 0.35, 0, tw * 2, 0.22, 0.9, s.streak >= 15 ? C.fever : C.tray));
+
+    for (var i = 0; i < s.drops.length; i++) {
+      var d = s.drops[i];
       if (d.t === "cup") {
-        // Chai cup: handle, body, cream top, steam
-        out.push(kit.shape.circle(d.x + 7, d.y, 4, "#b5651d"));
-        out.push(kit.shape.rect(d.x - 6, d.y - 5, 13, 12, "#c97b36", 3));
-        out.push(kit.shape.rect(d.x - 5, d.y - 5, 11, 3, "#f3d9b1", 1));
-        out.push(kit.shape.circle(d.x - 2, d.y - 9, 2, "#ffffff"));
-        out.push(kit.shape.circle(d.x + 2, d.y - 11, 2, "#ffffff"));
+        scene.push(d3.box(d.x, d.y, 0, 0.45, 0.55, 0.45, "#c97b36"));
+        scene.push(d3.box(d.x, d.y + 0.3, 0, 0.4, 0.1, 0.4, "#f3d9b1"));
       } else if (d.t === "bis") {
-        // Biscuit with chocolate/bake dots
-        out.push(kit.shape.rect(d.x - 7, d.y - 5, 14, 10, "#e8a838", 3));
-        out.push(kit.shape.circle(d.x - 3, d.y - 1, 1.5, "#8c5319"));
-        out.push(kit.shape.circle(d.x + 3, d.y + 1, 1.5, "#8c5319"));
+        scene.push(d3.box(d.x, d.y, 0, 0.55, 0.18, 0.45, "#e8a838"));
       } else if (d.t === "samosa") {
-        // Crisp triangle samosa using poly
-        out.push(["poly", "#d48c28", d.x, d.y - 8, d.x - 9, d.y + 6, d.x + 9, d.y + 6]);
-        out.push(["poly", "#b87318", d.x, d.y - 4, d.x - 5, d.y + 4, d.x + 5, d.y + 4]);
+        scene.push(d3.box(d.x, d.y, 0, 0.5, 0.45, 0.5, "#d48c28"));
       } else if (d.t === "kettle") {
-        // Golden kettle: handle, spout, body, lid
-        out.push(kit.shape.rect(d.x - 9, d.y - 4, 5, 3, "#e6a800", 1));
-        out.push(kit.shape.circle(d.x, d.y, 7, "#ffd43b"));
-        out.push(kit.shape.rect(d.x + 5, d.y - 5, 4, 7, "#ffd43b", 2));
-        out.push(kit.shape.rect(d.x - 3, d.y - 9, 6, 3, "#fff3bf", 1));
+        scene.push(d3.sphere(d.x, d.y, 0, 0.35, "#ffd43b", { detail: 1 }));
       } else if (d.t === "chili") {
-        // Red chilli with green stem
-        out.push(kit.shape.rect(d.x - 2, d.y - 9, 4, 4, "#2b8a3e", 1));
-        out.push(kit.shape.rect(d.x - 4, d.y - 5, 8, 8, "#e03131", 3));
-        out.push(kit.shape.rect(d.x - 2, d.y + 2, 5, 6, "#c92a2a", 2));
+        scene.push(d3.box(d.x, d.y, 0, 0.28, 0.58, 0.28, "#e03131"));
+        scene.push(d3.box(d.x, d.y + 0.34, 0, 0.14, 0.16, 0.14, "#2b8a3e"));
       } else {
         var col = d.t === "shield" ? "#4dabf7" : d.t === "big" ? "#74c0fc" : d.t === "magnet" ? "#b197fc" : "#63e6be";
-        out.push(kit.shape.circle(d.x, d.y, 8, col));
-        out.push(kit.shape.circle(d.x, d.y, 4, "#ffffff"));
+        scene.push(d3.sphere(d.x, d.y, 0, 0.32, col, { detail: 1 }));
       }
-    });
-
-    var tw = s.big > 0 ? 84 : 54;
-    if (s.shield > 0) {
-      out.push(kit.shape.rect(s.x - tw / 2 - 4, H - 32, tw + 8, 18, "#4dabf7", 6));
     }
-    out.push(kit.shape.rect(s.x - tw / 2, H - 28, tw, 12, s.streak >= 15 ? "#ffd43b" : "a1", 4));
-    out.push(kit.shape.rect(s.x - tw / 2 + 4, H - 26, tw - 8, 3, "#ffffff", 1));
+
+    var out = [kit.shape.rect(0, 0, W, H, C.sky)];
+    out = out.concat(d3.render(cam, scene, { fog: C.fog, fogStart: 12, light: { x: 2, y: 8, z: -4 } }));
     return out.concat(kit.fx.draw(s));
   }
 
@@ -208,7 +197,7 @@ function game(ctx) {
     width: W,
     height: H,
     controls: ["left", "right"],
-    help: "Left and right move the chai tray.",
+    help: "Left and right move the 3D chai tray.",
     start: start,
     step: step,
     draw: draw,
