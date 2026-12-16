@@ -89,6 +89,9 @@ function game(ctx) {
     var tw = s.big > 0 ? 84 : 54;
     if (input.left) s.x -= 5;
     if (input.right) s.x += 5;
+    if (input.pointer && input.pointer.down) {
+      s.x += (input.pointer.x - s.x) * 0.35;
+    }
     s.x = kit.clamp(s.x, tw / 2, W - tw / 2);
 
     if (s.shield > 0) s.shield--;
@@ -179,17 +182,17 @@ function game(ctx) {
   }
 
   function draw(s) {
-    // 3D café background + 3D wooden tray
-    var cam = d3.camera({ x: 0, y: 3.2, z: -8.5, pitch: -0.22, fov: 60, far: 35, width: W, height: H });
+    // 3D café background + 3D wooden tray aligned near bottom (y ~ H - 36)
+    var cam = d3.camera({ x: 0, y: 4.8, z: -7.5, pitch: -0.35, fov: 60, far: 35, width: W, height: H });
     var trayX3d = (s.x - W / 2) / 34;
     var tw3d = s.big > 0 ? 1.45 : 0.95;
     var scene = [
-      d3.plane(0, 0, 2, 16, 18, C.floor),
-      d3.plane(0, 0.02, 0, 8, 0.35, C.stripe),
-      d3.box(trayX3d, 0.35, 0, tw3d * 2, 0.25, 0.9, s.streak >= 15 ? C.fever : C.tray),
+      d3.plane(0, -1.8, 2, 16, 18, C.floor),
+      d3.plane(0, -1.78, 0, 8, 0.35, C.stripe),
+      d3.box(trayX3d, -1.45, 0, tw3d * 2, 0.25, 0.9, s.streak >= 15 ? C.fever : C.tray),
     ];
     if (s.shield > 0) {
-      scene.push(d3.box(trayX3d, 0.35, 0, tw3d * 2 + 0.25, 0.36, 1.1, "#4dabf7"));
+      scene.push(d3.box(trayX3d, -1.45, 0, tw3d * 2 + 0.25, 0.36, 1.1, "#4dabf7"));
     }
 
     var out = [kit.shape.rect(0, 0, W, H, C.sky)];
