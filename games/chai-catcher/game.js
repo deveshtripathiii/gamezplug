@@ -189,7 +189,7 @@ function game(ctx) {
     }
 
     var out = [kit.shape.rect(0, 0, W, H, C.sky)];
-    out = out.concat(d3.render(cam, scene, { fog: C.fog, fogStart: 12, light: { x: 2, y: 8, z: -4 } }));
+    out = out.concat(d3.render(cam, scene, { fog: C.fog, fogStart: 15, fogEnd: 32 }));
     return out.concat(kit.fx.draw(s));
   }
 
