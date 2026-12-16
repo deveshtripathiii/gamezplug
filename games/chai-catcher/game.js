@@ -89,7 +89,7 @@ function game(ctx) {
     var tw = s.big > 0 ? 84 : 54;
     if (input.left) s.x -= 5;
     if (input.right) s.x += 5;
-    if (input.pointer && input.pointer.down) {
+    if (input.pointer && input.pointer.down && typeof input.pointer.x === "number") {
       s.x += (input.pointer.x - s.x) * 0.35;
     }
     s.x = kit.clamp(s.x, tw / 2, W - tw / 2);
